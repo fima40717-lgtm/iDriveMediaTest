@@ -23,11 +23,22 @@ jobs:
       - name: Unzip Android project
         run: unzip -q iDriveMediaTest_GitHub.zip -d src
 
+      - name: Find Android project
+        run: |
+          PROJECT_DIR=$(find src -type f \( -name settings.gradle -o -name settings.gradle.kts \) -print -quit | xargs dirname)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Found project: $PROJECT_DIR"
+
       - name: Build APK
-        run: gradle -p src/iDriveMediaTest :app:assembleDebug
+        run: gradle -p "$PROJECT_DIR" :app:assembleDebug
+
+      - name: Copy APK
+        run: |
+          APK=$(find "$PROJECT_DIR/app/build/outputs/apk/debug" -name "*.apk" -type f | head -1)
+          cp "$APK" app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: iDriveMediaTest-APK
-          path: src/iDriveMediaTest/app/build/outputs/apk/debug/app-debug.apk
+          path: app-debug.apk
